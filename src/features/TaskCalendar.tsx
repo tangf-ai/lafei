@@ -9,7 +9,7 @@ import {
   subMonths,
 } from "date-fns";
 import { zhCN } from "date-fns/locale";
-import { CalendarDays, ChevronLeft, ChevronRight, ListTodo } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ListTodo, Plus } from "lucide-react";
 import type { Note, Task } from "../types";
 import { cn, dayKey, isOverdue, noteTitle } from "../lib/util";
 import { TaskRow } from "../components/TaskRow";
@@ -21,9 +21,12 @@ interface TaskCalendarProps {
   tasks: Task[];
   notes: Note[];
   onShowList: () => void;
+  /** 日历自带的新建入口：页面标题区撤掉后，「新建任务」跟着板头走 */
+  onNewTask: () => void;
+  newTaskOpen: boolean;
 }
 
-export function TaskCalendar({ tasks, notes, onShowList }: TaskCalendarProps) {
+export function TaskCalendar({ tasks, notes, onShowList, onNewTask, newTaskOpen }: TaskCalendarProps) {
   const now = new Date();
   const [cursor, setCursor] = useState(() => startOfMonth(now));
   const [selectedKey, setSelectedKey] = useState(() => dayKey(now));
@@ -95,6 +98,17 @@ export function TaskCalendar({ tasks, notes, onShowList }: TaskCalendarProps) {
             aria-label="下个月"
           >
             <ChevronRight size={17} />
+          </button>
+          <button
+            type="button"
+            className="calendar-new"
+            onClick={onNewTask}
+            aria-expanded={newTaskOpen}
+            aria-controls="task-quick-entry"
+            title="新建任务"
+          >
+            <Plus size={13} />
+            <span>新建任务</span>
           </button>
         </div>
       </header>
@@ -173,7 +187,7 @@ export function TaskCalendar({ tasks, notes, onShowList }: TaskCalendarProps) {
         ) : (
           <div className="calendar-detail-empty">
             <span>这一天没有到期的任务。</span>
-            <span>可以在上方快速添加任务，或选择其他日期。</span>
+            <span>点右上角「新建任务」记一件，或者选择其他日期。</span>
           </div>
         )}
 

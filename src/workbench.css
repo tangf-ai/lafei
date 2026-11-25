@@ -1041,16 +1041,68 @@ html[data-design="workbench"] .sidebar.wb-sidebar.is-collapsed {
 
 .wb-tasks .task-add-bar {
   margin: 0;
-  height: 60px;
   background: var(--wb-card);
   border: 1px solid var(--wb-line);
   border-radius: 12px;
   box-shadow: var(--wb-sh-sm);
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  /* 基础样式里是 row + center，这里改成两行竖排、整宽（覆盖 base 的 align-items / gap） */
+  align-items: stretch;
+  gap: 0;
   padding: 0 10px 0 14px;
-  gap: 10px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* 标题行：输入框 + 截止/优先级/标签/添加，撑住 60 的高度，
+   备注展开时高度不变，只是下面多一行 */
+.wb-tasks .task-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+}
+
+/* 备注行：和标题同属一张卡片，靠一条发丝线分开，缩进对齐标题文字 */
+.wb-tasks .task-add-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 9px 0 11px;
+  border-top: 1px solid var(--wb-line-soft);
+  color: var(--wb-faint);
+}
+
+/* 图标占住和标题左边「＋」同宽的格子，备注文字才和标题文字对齐 */
+.wb-tasks .task-add-note-icon {
+  flex: none;
+  width: 23px;
+  display: flex;
+  justify-content: center;
+  margin-top: 3px;
+}
+
+.wb-tasks .task-add-note-input {
+  flex: 1;
+  min-width: 0;
+  /* 默认就露出三行，写起来有地方落笔；再长到九行左右开始内部滚 */
+  min-height: 66px;
+  max-height: 200px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wb-ink-2);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.7;
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+.wb-tasks .task-add-note-input::placeholder {
+  color: var(--wb-faint);
 }
 
 .wb-tasks .task-add-bar:focus-within {
@@ -1801,11 +1853,6 @@ html[data-design="workbench"] .task-prop.is-due-today svg {
 
 .wb-tasks .tasks-footer {
   display: none;
-}
-
-.wb-tasks .calendar-mode-hint {
-  font-size: 11px;
-  color: var(--wb-muted);
 }
 
 .wb-tasks .task-empty {
@@ -3043,10 +3090,21 @@ html[data-design="workbench"] .split-divider[data-dragging="true"] .split-divide
   }
 
   .wb-tasks .task-add-bar {
-    height: auto;
-    flex-wrap: wrap;
     padding: 10px;
+  }
+
+  .wb-tasks .task-add-row {
+    flex-wrap: wrap;
     gap: 8px;
+    min-height: 0;
+  }
+
+  .wb-tasks .task-quick-layer .task-add-row {
+    min-height: 0;
+  }
+
+  .wb-tasks .task-add-note {
+    padding: 8px 0 0;
   }
 
   .wb-tasks .task-add-input {
@@ -3670,6 +3728,49 @@ html[data-design="workbench"] .calendar-heading p {
 html[data-design="workbench"] .calendar-controls .btn {
   height: 30px;
   font-size: 10px;
+}
+
+/* 日历板头的主操作：跟列表页右上角的「新建任务」同一颗按钮，只是小一号 */
+.wb-tasks .calendar-new {
+  flex: none;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--wb-green-solid);
+  color: #f8fbf7;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  box-shadow: 0 1px 2px rgba(20, 45, 31, 0.16);
+  transition: background 0.15s ease;
+}
+
+.wb-tasks .calendar-new:hover {
+  background: var(--wb-green-solid-hover);
+}
+
+.wb-tasks .calendar-new[aria-expanded="true"] {
+  background: var(--wb-green-solid-hover);
+  box-shadow: 0 1px 2px rgba(20, 45, 31, 0.16), 0 0 0 3px var(--wb-focus-ring);
+}
+
+@media (max-width: 820px) {
+  /* 手机端板头留给月份，新建按钮收成跟翻页键同尺寸的图标键 */
+  .wb-tasks .calendar-new {
+    width: 29px;
+    height: 29px;
+    margin-left: 2px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .wb-tasks .calendar-new span {
+    display: none;
+  }
 }
 
 html[data-design="workbench"] .calendar-weekdays {
@@ -4839,6 +4940,13 @@ html[data-design="workbench"] .preview-sea .theme-preview-main span:first-child 
   animation: wb-quick-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* 日历模式的快捷新建：日历不需要浮层遮住格子，输入条直接插在日历卡片上方 */
+.wb-tasks .task-quick-layer.is-inline {
+  position: static;
+  z-index: auto;
+  box-shadow: var(--wb-sh-sm);
+}
+
 @keyframes wb-quick-in {
   from {
     opacity: 0;
@@ -4851,11 +4959,19 @@ html[data-design="workbench"] .preview-sea .theme-preview-main span:first-child 
 }
 
 .wb-tasks .task-quick-layer .task-add-bar {
-  height: 52px;
   padding: 0 2px;
   border: 0;
   box-shadow: none;
   background: transparent;
+}
+
+.wb-tasks .task-quick-layer .task-add-row {
+  min-height: 52px;
+}
+
+.wb-tasks .task-quick-layer .task-add-note {
+  margin-top: 4px;
+  padding-bottom: 0;
 }
 
 .wb-tasks .task-quick-layer .task-add-bar:focus-within {

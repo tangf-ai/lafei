@@ -10156,11 +10156,6 @@ select:focus-visible,
   font-size: 10px;
 }
 
-.calendar-mode-hint {
-  color: var(--faint);
-  font-size: 9.5px;
-}
-
 @media (max-width: 820px) {
   .task-calendar {
     padding: 14px 11px 12px;
@@ -10254,11 +10249,6 @@ select:focus-visible,
 
   .calendar-foot > span {
     line-height: 1.5;
-  }
-
-  .calendar-mode-hint {
-    flex: 1;
-    font-size: 9px;
   }
 
   .tasks-toolbar-right {
