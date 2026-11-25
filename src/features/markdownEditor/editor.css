@@ -101,6 +101,14 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   text-decoration-color: color-mix(in srgb, var(--wb-green, #1f5c43) 38%, transparent);
+  /* 排版状态下单击即用默认浏览器打开，鼠标给个明确提示 */
+  cursor: pointer;
+}
+
+/* 源码露出（光标在链接里）时单击是编辑：光标回到普通文本 */
+.md-editor .cm-md-link-editing,
+.md-editor .cm-md-link-editing .cm-md-link {
+  cursor: text;
 }
 
 .md-editor .cm-md-wikilink {

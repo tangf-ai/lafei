@@ -8,7 +8,7 @@ import {
 import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
-import { openExternal } from "./external";
+import { openExternal, toExternalUrl } from "./external";
 import { useUI, toast } from "../store/ui";
 import { createNote, db } from "../db";
 import { noteTitle } from "./util";
@@ -254,9 +254,11 @@ export function Markdown({
           href={href}
           {...props}
           onClick={(event) => {
-            if (href && /^https?:\/\//.test(href)) {
+            // 网页 / 邮箱 / 电话都交给系统默认应用打开，别在应用里导航走
+            const target = href ? toExternalUrl(href) : null;
+            if (target) {
               event.preventDefault();
-              void openExternal(href);
+              void openExternal(target);
             }
           }}
           target="_blank"

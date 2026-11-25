@@ -23,6 +23,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
+import { toExternalUrl } from "../../lib/external";
 
 /** 一块装饰的收集数组，最后统一排序 */
 type Deco = Range<Decoration>[];
@@ -35,6 +36,8 @@ const MARK = {
   strike: Decoration.mark({ class: "cm-md-strike" }),
   inlineCode: Decoration.mark({ class: "cm-md-inline-code" }),
   link: Decoration.mark({ class: "cm-md-link" }),
+  /** 光标已经进入链接、源码露出：这时单击是编辑而不是打开 */
+  linkEditing: Decoration.mark({ class: "cm-md-link-editing" }),
   wiki: Decoration.mark({ class: "cm-md-wikilink" }),
   url: Decoration.mark({ class: "cm-md-url" }),
   marker: Decoration.mark({ class: "cm-md-marker" }),
@@ -440,6 +443,7 @@ function decorateInline(
           if (textTo > textFrom) deco.push(MARK.link.range(textFrom, textTo));
           const inside = selectionInRange(state, node.from, node.to);
           if (inside) {
+            deco.push(MARK.linkEditing.range(node.from, node.to));
             for (const mark of marks) marker(deco, true, mark.from, mark.to);
             for (const url of node.node.getChildren("URL")) marker(deco, true, url.from, url.to);
           } else {
@@ -472,11 +476,23 @@ function decorateInline(
           const url = node.node.getChildren("URL")[0];
           if (!url) return undefined;
           if (selectionInRange(state, node.from, node.to)) {
+            deco.push(MARK.linkEditing.range(node.from, node.to));
             marker(deco, true, node.from, node.to);
           } else {
             deco.push(HIDE.range(node.from, url.from));
             deco.push(HIDE.range(url.to, node.to));
             deco.push(MARK.link.range(url.from, url.to));
+          }
+          return false;
+        }
+        case "URL": {
+          // GFM 自动链接：笔记里直接写下的裸地址也要按链接排版（单击即打开）
+          const value = state.sliceDoc(node.from, node.to);
+          if (!toExternalUrl(value)) return false;
+          if (selectionInRange(state, node.from, node.to)) {
+            deco.push(MARK.linkEditing.range(node.from, node.to));
+          } else {
+            deco.push(MARK.link.range(node.from, node.to));
           }
           return false;
         }
