@@ -877,6 +877,38 @@ async fn clear_store_data(root: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn save_binary_file(
+    app: tauri::AppHandle,
+    filename: String,
+    contents: Vec<u8>,
+    kind: String,
+) -> Result<Option<String>, String> {
+    let (label, extensions): (&str, &[&str]) = if kind == "png" {
+        ("PNG 图片", &["png"])
+    } else if kind == "svg" {
+        ("SVG 图片", &["svg"])
+    } else {
+        ("文件", &["*"])
+    };
+
+    let file_path = app
+        .dialog()
+        .file()
+        .set_file_name(filename)
+        .add_filter(label, extensions)
+        .blocking_save_file();
+
+    match file_path {
+        Some(path) => {
+            let path = path.into_path().map_err(|error| error.to_string())?;
+            fs::write(&path, contents).map_err(|error| error.to_string())?;
+            Ok(Some(path.display().to_string()))
+        }
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
 async fn save_text_file(
     app: tauri::AppHandle,
     filename: String,
@@ -1795,6 +1827,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            save_binary_file,
             save_text_file,
             pick_store_folder,
             prepare_store,

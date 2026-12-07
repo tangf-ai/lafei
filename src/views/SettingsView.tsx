@@ -95,6 +95,7 @@ const EDITOR_MODES: Array<{ id: NoteMode; label: string; caption: string }> = [
   { id: "source", label: "纯源码", caption: "只看见正在写的字" },
   { id: "split", label: "分栏", caption: "左边写，右边看" },
   { id: "read", label: "阅读", caption: "沉浸阅读渲染结果" },
+  { id: "map", label: "脑图", caption: "从正文结构自动生成" },
 ];
 
 export function SettingsView() {
@@ -646,7 +647,7 @@ export function SettingsView() {
                     <div className="settings-block-head">
                       <div>
                         <h3>打开笔记时的默认视图</h3>
-                        <p>随时可以在编辑器右上角切换，⌘/ 可在即时预览与纯源码之间来回。</p>
+                        <p>随时可以在编辑器右上角切换，⌘/ 在即时预览与纯源码之间来回，⌘⇧M 直接打开脑图。</p>
                       </div>
                     </div>
                     <div className="editor-mode-grid">

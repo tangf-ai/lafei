@@ -63,8 +63,8 @@ export type AppView = "today" | "notes" | "tasks" | "tags" | "assistant";
 export type TaskFilter = "all" | "today" | "upcoming" | "done";
 /** 任务页主区的呈现方式 */
 export type TaskViewMode = "list" | "matrix" | "calendar";
-/** 笔记编辑器视图：即时预览（Markdown 自动渲染）/ 源码 / 分栏 / 阅读 */
-export type NoteMode = "live" | "source" | "split" | "read";
+/** 笔记编辑器视图：即时预览（Markdown 自动渲染）/ 源码 / 分栏 / 阅读 / 脑图 */
+export type NoteMode = "live" | "source" | "split" | "read" | "map";
 export type ThemeMode = "light" | "dark" | "system" | "sunny" | "mint" | "sea";
 export type FontScale = 0.9 | 1 | 1.1 | 1.2;
 export type AIProvider = "deepseek" | "openai" | "custom";

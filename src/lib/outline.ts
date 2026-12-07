@@ -22,10 +22,8 @@ const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
  * 去掉标题里的 Markdown 记号，保留可读文字。
  * 规则：闭合 #、图片/链接/wiki、行内代码、粗斜/删除线、HTML 标签。
  */
-function cleanHeadingText(raw: string): string {
+export function cleanInlineText(raw: string): string {
   let text = raw.trim();
-  // ATX 闭合序列：`## 标题 ##` → `标题`（整行只有 # 时标题为空）
-  text = text.replace(/(?:^|[ \t]+)#+[ \t]*$/, "").trim();
 
   // 行内代码先占位，避免代码里的 **、<div> 等被后续规则误删
   const codes: string[] = [];
@@ -51,6 +49,14 @@ function cleanHeadingText(raw: string): string {
   // 还原行内代码文字
   text = text.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => codes[Number(index)] ?? "");
   return text.replace(/\s+/g, " ").trim();
+}
+
+/** 标题：先去 ATX 闭合序列，再按行内规则清理。 */
+function cleanHeadingText(raw: string): string {
+  let text = raw.trim();
+  // `## 标题 ##` → `标题`（整行只有 # 时标题为空）
+  text = text.replace(/(?:^|[ \t]+)#+[ \t]*$/, "").trim();
+  return cleanInlineText(text);
 }
 
 /**

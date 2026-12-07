@@ -18,6 +18,7 @@ import {
   ListTodo,
   ListTree,
   Loader2,
+  Network,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -55,6 +56,7 @@ import type { FormatSpec } from "../lib/markdownFormat";
 import { MarkdownEditor, type CursorInfo, type MarkdownEditorHandle } from "../features/markdownEditor/MarkdownEditor";
 import { MarkdownReader } from "../features/MarkdownReader";
 import { NoteOutline } from "../features/NoteOutline";
+import { NoteMindMap } from "../features/NoteMindMap";
 import { extractOutline, type OutlineItem } from "../lib/outline";
 import { openWikiLink } from "../lib/wikiLink";
 import "./noteEditor.css";
@@ -83,6 +85,7 @@ const MODE_LABEL = {
   source: "源码模式",
   split: "分栏预览",
   read: "阅读模式",
+  map: "脑图",
 } as const;
 
 const MODE_HINT = {
@@ -90,6 +93,7 @@ const MODE_HINT = {
   source: "Markdown 源码模式 · ⌘/ 切回即时预览",
   split: "拖动中间分隔线调整左右宽度",
   read: "纯阅读模式 · 大纲可跳转",
+  map: "从正文自动生成 · 双击节点改名 · ⌘⇧M 回即时预览",
 } as const;
 
 export function NoteEditor({ noteId }: { noteId: string }) {
@@ -132,6 +136,8 @@ export function NoteEditor({ noteId }: { noteId: string }) {
   const loadedRef = useRef(false);
   const latestRef = useRef<Draft | null>(null);
   const lastSeenUpdateRef = useRef(0);
+  const mapAutoCollapsedRef = useRef(false);
+  const pendingJumpRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (note && !loadedRef.current) {
@@ -244,6 +250,41 @@ export function NoteEditor({ noteId }: { noteId: string }) {
     };
   }, [noteMode, outlineOpen, outline, draft?.content]);
 
+  /** 脑图把宽度让给画布：进入时自动收起笔记列表，离开时恢复 */
+  useEffect(() => {
+    if (isMobile) return;
+    if (noteMode === "map") {
+      if (!useUI.getState().notesListCollapsed) {
+        mapAutoCollapsedRef.current = true;
+        setNotesListCollapsed(true);
+      }
+    } else if (mapAutoCollapsedRef.current) {
+      mapAutoCollapsedRef.current = false;
+      setNotesListCollapsed(false);
+    }
+    // 只在模式切换时处理，用户进入脑图后手动展开列表不再被收回
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noteMode, isMobile]);
+
+  /** 离开编辑器（返回列表 / 切视图）时，如果列表是被脑图自动收起的，恢复它 */
+  useEffect(() => {
+    return () => {
+      if (mapAutoCollapsedRef.current) {
+        mapAutoCollapsedRef.current = false;
+        setNotesListCollapsed(false);
+      }
+    };
+  }, [setNotesListCollapsed]);
+
+  /** 脑图里的「定位正文」：先切回即时预览，等 CodeMirror 挂载后再跳行 */
+  useEffect(() => {
+    if (noteMode !== "live" || pendingJumpRef.current === null) return;
+    const line = pendingJumpRef.current;
+    pendingJumpRef.current = null;
+    const timer = window.setTimeout(() => editorRef.current?.jumpToLine(line), 80);
+    return () => window.clearTimeout(timer);
+  }, [noteMode]);
+
   if (!note || !draft) {
     return (
       <section className="editor-shell">
@@ -329,6 +370,11 @@ export function NoteEditor({ noteId }: { noteId: string }) {
     editorRef.current?.jumpToLine(item.line);
   };
 
+  const jumpToSourceFromMap = (line: number) => {
+    pendingJumpRef.current = line;
+    setNoteMode("live");
+  };
+
   const appendToNote = (text: string) => {
     const base = draft.content.trimEnd();
     const next = base ? `${base}\n\n${text.trim()}\n` : `${text.trim()}\n`;
@@ -359,9 +405,14 @@ export function NoteEditor({ noteId }: { noteId: string }) {
     const mod = event.metaKey || event.ctrlKey;
     if (!mod) return;
     const key = event.key.toLowerCase();
-    if (key === "/") {
+    // 脑图节点正在就地改名时，先把这次输入留给 Enter / Esc 处理，避免切模式丢字
+    const inMapInput = Boolean((event.target as HTMLElement).closest(".note-map-input"));
+    if (key === "/" && !inMapInput) {
       event.preventDefault();
       setNoteMode(noteMode === "live" ? "source" : "live");
+    } else if (key === "m" && event.shiftKey && !inMapInput) {
+      event.preventDefault();
+      setNoteMode(noteMode === "map" ? "live" : "map");
     } else if (key === "s") {
       event.preventDefault();
       void saveNow();
@@ -408,7 +459,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
               </span>
             </div>
             <div className="editor-topbar-actions">
-              {!isMobile && noteMode !== "split" && (
+              {!isMobile && noteMode !== "split" && noteMode !== "map" && (
                 <button
                   type="button"
                   className={cn("icon-btn", outlineOpen && "is-active")}
@@ -490,6 +541,14 @@ export function NoteEditor({ noteId }: { noteId: string }) {
                 >
                   <Eye size={14} />
                 </button>
+                <button
+                  type="button"
+                  className={cn("segment", noteMode === "map" && "active")}
+                  title="脑图：从正文自动生成结构（⌘⇧M）"
+                  onClick={() => setNoteMode("map")}
+                >
+                  <Network size={14} />
+                </button>
               </div>
             </div>
             <textarea
@@ -563,7 +622,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
             </div>
           </div>
 
-          {noteMode !== "read" && (
+          {noteMode !== "read" && noteMode !== "map" && (
             <div className={cn("editor-toolbar", noteMode === "split" && "is-split")}>
               <div className="editor-toolbar-scroll">
                 {FORMAT_BUTTONS.map((format) => {
@@ -606,7 +665,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
               } as CSSProperties
             }
           >
-            {noteMode !== "read" && noteMode !== "split" && (
+            {noteMode !== "read" && noteMode !== "split" && noteMode !== "map" && (
               <div className={cn(noteMode === "live" ? "editor-live" : "editor-write", "editor-pane")}>
                 <MarkdownEditor
                   ref={editorRef}
@@ -633,6 +692,19 @@ export function NoteEditor({ noteId }: { noteId: string }) {
                   />
                 )}
               </div>
+            )}
+
+            {noteMode === "map" && (
+              <NoteMindMap
+                noteId={noteId}
+                title={draft.title}
+                tags={draft.tags}
+                content={draft.content}
+                isMobile={isMobile}
+                onChange={(next) => patchDraft({ content: next })}
+                onTitleChange={(next) => setTitleAndSave(next)}
+                onJumpToSource={jumpToSourceFromMap}
+              />
             )}
 
             {noteMode === "split" && (
@@ -696,7 +768,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
               </div>
             )}
 
-            {outlineOpen && !isMobile && noteMode !== "split" && (
+            {outlineOpen && !isMobile && noteMode !== "split" && noteMode !== "map" && (
               <aside className="editor-outline" aria-label="笔记大纲">
                 <NoteOutline
                   content={draft.content}
@@ -709,7 +781,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
 
           <footer className="editor-statusbar">
             <span className="editor-status-mode">{MODE_LABEL[noteMode]}</span>
-            {!isMobile && noteMode !== "read" && (
+            {!isMobile && noteMode !== "read" && noteMode !== "map" && (
               <>
                 <span className="editor-status-dot" />
                 <span className="editor-status-cursor">
@@ -720,7 +792,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
             <span className="editor-status-spacer" />
             <span>{charCount(draft.content)} 字</span>
             <span className="editor-status-dot" />
-            {!isMobile && noteMode !== "read" && (
+            {!isMobile && noteMode !== "read" && noteMode !== "map" && (
               <span className="editor-status-toggles">
                 <button
                   type="button"

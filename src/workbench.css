@@ -2734,6 +2734,11 @@ html[data-design="workbench"] .notes-layout {
   background: var(--wb-bg);
 }
 
+/* 收起笔记列表时把整行让给编辑器（否则网格仍保留 320px 空列） */
+html[data-design="workbench"] .notes-layout.is-list-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 html[data-design="workbench"] .notes-list-pane {
   background: var(--wb-side);
   border-right: 1px solid var(--wb-line);

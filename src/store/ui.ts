@@ -220,7 +220,8 @@ export const useUI = create<UIState>()(
           saved.noteMode === "live" ||
           saved.noteMode === "source" ||
           saved.noteMode === "split" ||
-          saved.noteMode === "read"
+          saved.noteMode === "read" ||
+          saved.noteMode === "map"
             ? saved.noteMode
             : current.noteMode;
         // 写入依赖读取：读取没开时，旧的写入标记一律视为关闭，避免重新打开读取时意外放开写入
