@@ -39,15 +39,15 @@
   letter-spacing: 0.01em;
 }
 
-/* 板 */
+/* 板：直接坐在页面背景上，不铺自己的卡片，也不画外圈 */
 .wb-matrix {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--wb-card);
-  border: 1px solid var(--wb-line);
-  border-radius: 14px;
-  box-shadow: var(--wb-sh);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -58,7 +58,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 18px;
-  background: var(--wb-topbar);
+  background: transparent;
   border-bottom: 1px solid var(--wb-line-soft);
 }
 
@@ -217,7 +217,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--wb-card);
+  background: transparent;
   transition: background 0.14s ease;
   cursor: pointer;
 }
@@ -255,17 +255,17 @@
   height: 5px;
   border-radius: 50%;
   background: var(--wb-gold);
-  box-shadow: 0 0 0 4px var(--wb-card);
+  box-shadow: none;
   z-index: 2;
   pointer-events: none;
 }
 
 .wb-quad.is-drop {
-  background: color-mix(in srgb, var(--wb-green-soft) 46%, var(--wb-card));
+  background: color-mix(in srgb, var(--wb-green-soft) 46%, transparent);
 }
 
 .wb-quad.is-drop .wb-quad-head {
-  background: color-mix(in srgb, var(--wb-green-soft) 78%, var(--wb-card));
+  background: color-mix(in srgb, var(--wb-green-soft) 78%, transparent);
 }
 
 /* 格头：编号 / 标题 / 提示 / 件数 / 查看全部，全部收在一行，省出竖排空间 */
@@ -280,19 +280,19 @@
 }
 
 .wb-quad-q1 .wb-quad-head {
-  background: color-mix(in srgb, var(--wb-red-bg) 60%, var(--wb-card));
+  background: color-mix(in srgb, var(--wb-red-bg) 60%, transparent);
 }
 
 .wb-quad-q2 .wb-quad-head {
-  background: color-mix(in srgb, var(--wb-green-soft) 62%, var(--wb-card));
+  background: color-mix(in srgb, var(--wb-green-soft) 62%, transparent);
 }
 
 .wb-quad-q3 .wb-quad-head {
-  background: color-mix(in srgb, var(--wb-gold-bg) 56%, var(--wb-card));
+  background: color-mix(in srgb, var(--wb-gold-bg) 56%, transparent);
 }
 
 .wb-quad-q4 .wb-quad-head {
-  background: color-mix(in srgb, var(--wb-chip) 72%, var(--wb-card));
+  background: color-mix(in srgb, var(--wb-chip) 72%, transparent);
 }
 
 .wb-quad-badge {
