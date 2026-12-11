@@ -23,7 +23,6 @@ import { TaskCalendar } from "../features/TaskCalendar";
 import { TasksRail } from "../features/TasksRail";
 import { TagInput } from "../components/TagInput";
 import { TaskMatrix } from "../features/TaskMatrix";
-import { TaskOverviewBand } from "../features/TaskOverviewBand";
 import { quadrantMeta } from "../lib/quadrant";
 
 const FILTERS: Array<{ id: TaskFilter; label: string }> = [
@@ -62,7 +61,6 @@ export function TasksView() {
   const setView = useUI((state) => state.setView);
   const tagFilter = useUI((state) => state.tagFilter);
   const setTagFilter = useUI((state) => state.setTagFilter);
-  const setAssistantDraft = useUI((state) => state.setAssistantDraft);
   const openTagView = useUI((state) => state.openTagView);
   const viewMode = useUI((state) => state.taskView);
   const setViewMode = useUI((state) => state.setTaskView);
@@ -204,11 +202,6 @@ export function TasksView() {
     setNewQuadrant(null);
     setFormActive(false);
   }, [viewMode]);
-
-  const showDone = () => {
-    setFilter("done");
-    setViewMode("list");
-  };
 
   const focusComposer = () => window.requestAnimationFrame(() => inputRef.current?.focus());
 
@@ -701,20 +694,6 @@ export function TasksView() {
             tasks={filter === "today" ? dueTodayTasks : filter === "upcoming" ? [...upcomingTasks, ...noDateTasks] : open}
             onAddToQuadrant={addTaskToQuadrant}
             onNewTask={openQuickEntry}
-          />
-        )}
-
-        {viewMode === "matrix" && (
-          <TaskOverviewBand
-            tasks={allTasks}
-            notes={notes}
-            onShowDone={showDone}
-            onOpenAssistant={() => {
-              setAssistantDraft(
-                "帮我把现在没完成的任务按「重要 × 紧急」分到四个象限里，并给我一个建议顺序：先做哪三件、为什么。",
-              );
-              setView("assistant");
-            }}
           />
         )}
 
