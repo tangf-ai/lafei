@@ -1,13 +1,7 @@
-import { CalendarDays, LayoutGrid, List, Search, Settings2 } from "lucide-react";
+import { Search, Settings2 } from "lucide-react";
 import { useUI } from "../store/ui";
-import type { TaskViewMode } from "../types";
+import { TASK_VIEWS } from "../lib/taskViews";
 import { cn, shortDate } from "../lib/util";
-
-const TASK_VIEWS: { id: TaskViewMode; label: string; icon: typeof List }[] = [
-  { id: "list", label: "列表视图", icon: List },
-  { id: "matrix", label: "矩阵视图", icon: LayoutGrid },
-  { id: "calendar", label: "日历视图", icon: CalendarDays },
-];
 
 export function MobileTopbar() {
   const setCommandOpen = useUI((state) => state.setCommandOpen);

@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import type { CSSProperties } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { WallpaperLayer } from "./components/Wallpaper";
-import { Topbar } from "./components/Topbar";
 import { MobileTopbar } from "./components/MobileTopbar";
 import { MobileNav } from "./components/MobileNav";
 import { CommandPalette } from "./components/CommandPalette";
@@ -102,7 +101,6 @@ export default function App() {
         style={{ "--wb-side-w": `${sidebarCollapsed ? 64 : sidebarWidth}px` } as CSSProperties}
         data-tauri-drag-region
       >
-        <Topbar />
         <Sidebar />
         <div className="app-main">
           {!editorOpen && <MobileTopbar />}

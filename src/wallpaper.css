@@ -269,7 +269,6 @@ html[data-wallpaper="on"] .wb-storage {
    手机端只给顶栏和底栏做玻璃，其余交给背景自身的模糊，省电。 */
 @media (min-width: 821px) {
   html[data-wallpaper="on"] .wb-sidebar,
-  html[data-wallpaper="on"] .wb-topbar,
   html[data-wallpaper="on"] .wb-card,
   html[data-wallpaper="on"] .today-card,
   html[data-wallpaper="on"] .today-focus-card,
