@@ -39,7 +39,7 @@
 
 | 平台 | 版本 | 说明 |
 | --- | --- | --- |
-| macOS（Apple Silicon） | [v0.24.0](https://github.com/tangf-ai/lafei/releases/latest) | `Lafei-0.24.0-macOS-arm64.dmg`，ad-hoc 签名、未公证；首次打开如被拦截，右键应用选「打开」 |
+| macOS（Apple Silicon） | [v0.24.1](https://github.com/tangf-ai/lafei/releases/latest) | `Lafei-0.24.1-macOS-arm64.dmg`，ad-hoc 签名、未公证；首次打开如被拦截，右键应用选「打开」 |
 | Web / PWA | 源码构建 | `pnpm build` 后把 `dist/` 部署到任意静态托管 |
 | Windows / Linux | 源码构建 | Tauri 2 支持，暂未提供预编译包 |
 
@@ -86,7 +86,7 @@
 - 矩阵总览是**通栏任务行**：一行一件任务（行首勾选框 + 优先级点 + 标题 + 右侧「星期五 · 剩余 4 天 · #标签」），标题拿满整格宽度；点勾选框直接完成、这一行随即从象限里收走，点任务打开详情，悬停看完整标题，拖一行到别的格子就能换象限
 - 单格最多铺 8 行，更多时收口成「还有 N 件 ›」；矩阵会按内容长高，窗口矮时整页滚一点，任务不会被藏起来
 - 没有手动归类的任务按「截止日期 + 优先级」自动落位：已逾期或 7 天内到期 → 紧急列，优先级不是「低」→ 重要行；在任务详情里也能直接改象限
-- 矩阵视图只留四象限：没有底部概览带，四格撑满窗口高度；本周节奏 / 进度 / 标签在列表视图右栏和今日页里看
+- 矩阵视图只留四象限：没有底部概览带，四格撑满窗口高度；四象限直接坐在页面背景上，没有卡片外框；本周节奏 / 进度 / 标签在列表视图右栏和今日页里看
 - 也可以切回**列表视图**，按「逾期 / 今天 / 每一天的截止日期 / 无日期」分组
 - 今天 / 接下来 / 已完成等视图可快速切换；「接下来」同时包含已排期任务和无截止日期的「待安排」任务
 - 截止日期、优先级、标签、备注、关联笔记；支持今天、明天、三天后、自定义日期和无日期
@@ -237,9 +237,9 @@ pnpm desktop:build   # 生成 .app / .dmg（macOS）或对应平台安装包
 macOS 构建产物：
 
 ```text
-Lafei-0.24.0-macOS-arm64.dmg                                      # 可直接分发的安装包
+Lafei-0.24.1-macOS-arm64.dmg                                      # 可直接分发的安装包
 src-tauri/target/release/bundle/macos/Lafei.app                  # 未打包的应用
-src-tauri/target/release/bundle/dmg/Lafei_0.24.0_aarch64.dmg      # Tauri 原始产物
+src-tauri/target/release/bundle/dmg/Lafei_0.24.1_aarch64.dmg      # Tauri 原始产物
 ```
 
 > 构建产物（`.app` / `.dmg`）不进入 Git，正式版本请通过 GitHub Releases 分发。当前本地产物是 Apple Silicon（arm64）版本，使用 ad-hoc 签名，未做 Apple 公证；若系统提示无法验证，右键应用选择「打开」，或在终端执行：
@@ -436,7 +436,7 @@ scripts/mock-ai.mjs 本地 AI 演示服务
 
 ## 已知限制
 
-这是 `0.24.0`，一个可以真实日用的本地 MVP，但不是完成品：
+这是 `0.24.1`，一个可以真实日用的本地 MVP，但不是完成品：
 
 - 文件夹同步是文件级的、最终一致的，不是实时协作；冲突采用更新时间优先，没有逐行合并
 - 手机 PWA 不能直接读取 iCloud Drive；目前需要备份迁移，原生 iOS 版尚未生成
