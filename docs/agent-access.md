@@ -2,6 +2,8 @@
 
 Lafei 可以把笔记和任务导出成一份快照，再通过 `lafei-mcp` 提供给 Codex、Pi 或其他支持 MCP 的智能体：默认只读；单独打开写入后，智能体还可以通过 `notes_create` / `tasks_create` 新建笔记和任务。
 
+如果只想共享某几篇笔记，可以在笔记编辑器里使用「允许智能体读取」，通过独立的只读共享快照接入，见[按笔记只读共享](#按笔记只读共享)。
+
 ## 开启
 
 1. 打开 Lafei → 设置 → 智能体访问。
@@ -77,6 +79,30 @@ args = ["--data-dir", "/Users/you/Library/Application Support/app.lafei.desktop/
 ```
 
 具体配置文件名取决于客户端，但 MCP server 的启动方式相同。
+
+## 按笔记只读共享
+
+桌面版可以在笔记编辑器里打开「允许智能体读取」，把这一篇（或几篇）笔记共享给另一个独立的只读入口：
+
+1. 打开要共享的笔记，在编辑器里打开「允许智能体读取」。
+2. Lafei 会把所有开启该开关的笔记发布到应用数据目录下的 `agent-shared/`；快照只包含笔记的索引、正文和标签，不含任务、AI 对话、API Key 或写入队列。
+3. 在智能体配置中给 `lafei-mcp` 传入独立的共享快照目录，并加上 `--shared-notes`：
+
+```toml
+[mcp_servers.lafei-shared]
+command = "/Applications/Lafei.app/Contents/MacOS/lafei-mcp"
+args = ["--data-dir", "/Users/you/Library/Application Support/app.lafei.desktop/agent-shared", "--shared-notes"]
+```
+
+`--shared-notes` 必须和显式传入的 `--data-dir` 一起使用，它只接受 `scope: "shared-notes"` 的快照，不会退回读取完整快照。这个入口：
+
+- 只暴露 `notes_search`、`notes_get`、`tags_list` 三个只读工具，以及笔记/标签相关资源；
+- 不提供 `tasks_list`、`tasks_get`、`notes_create`、`tasks_create`，`lafei://tasks` 也会被拒绝；
+- 即使有人把共享快照的 manifest 改成可写，`lafei-mcp` 也不会提供写入工具，应用发布时也始终写入 `writer.enabled: false`。
+
+共享标记 `agentReadable` 只保存在当前设备的本地数据库中，不会写进文件夹存储、JSON 备份或导入内容；在另一台设备上用文件夹同步或备份恢复得到同一篇笔记时，需要重新打开共享开关。删除、覆盖、清空笔记或从文件夹同步移除笔记前，Lafei 会先把受影响的笔记从共享快照中撤回，再提交本地修改。
+
+设置页的「完整智能体访问（MCP）」仍然使用上面的完整快照（笔记 + 任务），它的读取和写入开关与这里的按笔记共享互不影响。
 
 ## MCP 工具
 
