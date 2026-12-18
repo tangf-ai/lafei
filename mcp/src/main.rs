@@ -10,6 +10,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const FALLBACK_PROTOCOL: &str = "2025-06-18";
 const SERVER_NAME: &str = "lafei-mcp";
+const SHARED_SCOPE: &str = "shared-notes";
 
 // 写入队列契约（见 agent 快照 manifest 的 writer 字段）
 const WRITE_SCHEMA_VERSION: u64 = 1;
@@ -29,6 +30,7 @@ const WRITE_DISABLED_MESSAGE: &str = "Lafei 未开启智能体写入：请在 La
 #[derive(Debug)]
 struct Options {
     data_dir: PathBuf,
+    shared_notes: bool,
 }
 
 fn default_data_dir() -> PathBuf {
@@ -63,13 +65,15 @@ fn default_data_dir() -> PathBuf {
 
 fn usage() {
     println!(
-        "lafei-mcp {}\n\nMCP server for Lafei notes and tasks. Read-only by default; after the user enables agent writes in Lafei, notes_create / tasks_create queue new items through the local agent inbox.\n\nUsage:\n  lafei-mcp [--data-dir <path>]\n\nOptions:\n  --data-dir <path>   Lafei agent snapshot directory (default: platform app data dir)\n  -h, --help          Show this help\n  -V, --version       Show version\n\nEnvironment:\n  LAFEI_AGENT_DIR     Override the snapshot directory\n",
+        "lafei-mcp {}\n\nMCP server for Lafei notes and tasks. Read-only by default; after the user enables agent writes in Lafei, notes_create / tasks_create queue new items through the local agent inbox.\n\nUsage:\n  lafei-mcp [--data-dir <path>] [--shared-notes]\n\nOptions:\n  --data-dir <path>   Lafei agent snapshot directory (default: platform app data dir)\n  --shared-notes      Require an explicitly scoped shared-notes snapshot\n  -h, --help          Show this help\n  -V, --version       Show version\n\nEnvironment:\n  LAFEI_AGENT_DIR     Override the snapshot directory\n",
         env!("CARGO_PKG_VERSION")
     );
 }
 
 fn parse_options() -> Option<Options> {
     let mut data_dir = default_data_dir();
+    let mut explicit_dir = false;
+    let mut shared_notes = false;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -81,6 +85,7 @@ fn parse_options() -> Option<Options> {
                 println!("lafei-mcp {}", env!("CARGO_PKG_VERSION"));
                 return None;
             }
+            "--shared-notes" => shared_notes = true,
             "--data-dir" => {
                 let value = args.next().unwrap_or_default();
                 if value.trim().is_empty() {
@@ -88,6 +93,7 @@ fn parse_options() -> Option<Options> {
                     std::process::exit(2);
                 }
                 data_dir = PathBuf::from(value);
+                explicit_dir = true;
             }
             other if other.starts_with("--data-dir=") => {
                 let value = other.trim_start_matches("--data-dir=");
@@ -96,6 +102,7 @@ fn parse_options() -> Option<Options> {
                     std::process::exit(2);
                 }
                 data_dir = PathBuf::from(value);
+                explicit_dir = true;
             }
             other => {
                 eprintln!("未知参数：{other}（使用 --help 查看用法）");
@@ -103,15 +110,30 @@ fn parse_options() -> Option<Options> {
             }
         }
     }
-    Some(Options { data_dir })
+    if shared_notes && !explicit_dir {
+        eprintln!("--shared-notes 需要显式传入 --data-dir");
+        std::process::exit(2);
+    }
+    Some(Options {
+        data_dir,
+        shared_notes,
+    })
 }
 
 struct Store {
     dir: PathBuf,
+    require_shared: bool,
 }
 
 impl Store {
     fn read(&self, relative: &str) -> Option<String> {
+        if self.require_shared && !self.has_shared_manifest() {
+            return None;
+        }
+        self.read_file(relative)
+    }
+
+    fn read_file(&self, relative: &str) -> Option<String> {
         let path = Path::new(relative);
         if path.is_absolute() {
             return None;
@@ -123,6 +145,16 @@ impl Store {
             return None;
         }
         fs::read_to_string(self.dir.join(path)).ok()
+    }
+
+    fn is_shared(&self) -> bool {
+        self.require_shared || self.has_shared_manifest()
+    }
+
+    fn has_shared_manifest(&self) -> bool {
+        self.read_file("manifest.json")
+            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+            .is_some_and(|value| value.get("scope").and_then(Value::as_str) == Some(SHARED_SCOPE))
     }
 
     fn notes_index(&self) -> Vec<Value> {
@@ -212,6 +244,9 @@ impl Writer {
         let manifest: Value = store
             .read("manifest.json")
             .and_then(|text| serde_json::from_str::<Value>(&text).ok())?;
+        if manifest.get("scope").and_then(Value::as_str) == Some(SHARED_SCOPE) {
+            return None;
+        }
         let writer = manifest.get("writer")?;
         if writer.get("enabled").and_then(Value::as_bool) != Some(true) {
             return None;
@@ -732,7 +767,7 @@ fn tasks_create(session: &Session, args: &Value) -> Result<Value, String> {
     )
 }
 
-fn initialize_result(params: &Value) -> Value {
+fn initialize_result(params: &Value, shared: bool) -> Value {
     let requested = params
         .get("protocolVersion")
         .and_then(Value::as_str)
@@ -748,7 +783,9 @@ fn initialize_result(params: &Value) -> Value {
             "name": SERVER_NAME,
             "version": env!("CARGO_PKG_VERSION")
         },
-        "instructions": "Lafei is a local-first notes and tasks app. This server is read-only by default: use notes_search / notes_get / tasks_list / tasks_get / tags_list, and cite note ids or titles when answering. After the user turns on agent writes in Lafei, notes_create and tasks_create become available: they queue a request in the local Lafei agent inbox and return status created or queued."
+        "instructions": if shared {
+            "Read only the Lafei notes explicitly shared by the user through notes_search, notes_get and tags_list."
+        } else { "Lafei is a local-first notes and tasks app. This server is read-only by default: use notes_search / notes_get / tasks_list / tasks_get / tags_list, and cite note ids or titles when answering. After the user turns on agent writes in Lafei, notes_create and tasks_create become available: they queue a request in the local Lafei agent inbox and return status created or queued." }
     })
 }
 
@@ -868,6 +905,10 @@ fn tool_definitions() -> Value {
             "annotations": write_annotations
         }
     ])
+}
+
+fn shared_tool(name: &str) -> bool {
+    matches!(name, "notes_search" | "notes_get" | "tags_list")
 }
 
 fn arg_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
@@ -1165,6 +1206,9 @@ fn call_tool(session: &Session, params: &Value) -> Result<Value, (i64, String)> 
         .cloned()
         .unwrap_or_else(|| json!({}));
     let result = match name {
+        name if !shared_tool(name) && session.store.is_shared() => {
+            Err("此入口只提供共享笔记读取".into())
+        }
         "notes_search" => notes_search(&session.store, &args),
         "notes_get" => notes_get(&session.store, &args),
         "tasks_list" => tasks_list(&session.store, &args),
@@ -1219,6 +1263,9 @@ fn resource_list(store: &Store) -> Value {
             "mimeType": "application/json"
         }),
     ];
+    if store.is_shared() {
+        resources.retain(|resource| resource["uri"] != "lafei://tasks");
+    }
     for item in store.notes_index() {
         if let Some(id) = item.get("id").and_then(Value::as_str) {
             resources.push(json!({
@@ -1237,6 +1284,9 @@ fn read_resource(store: &Store, params: &Value) -> Result<Value, (i64, String)> 
         .get("uri")
         .and_then(Value::as_str)
         .ok_or((-32602, "缺少资源 uri".to_string()))?;
+    if uri == "lafei://tasks" && store.is_shared() {
+        return Err((-32002, "此入口只提供共享笔记读取".into()));
+    }
     let payload = vec![
         ("lafei://manifest", "manifest.json", "application/json"),
         ("lafei://AGENTS.md", "AGENTS.md", "text/markdown"),
@@ -1273,10 +1323,18 @@ fn handle_request(
         "initialize" => {
             // 记录客户端名称，写入队列时作为 client 字段（没有则为 null）
             session.client = initialize_client_name(params);
-            Ok(initialize_result(params))
+            Ok(initialize_result(params, session.store.is_shared()))
         }
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": tool_definitions() })),
+        "tools/list" => {
+            let mut tools = tool_definitions();
+            if session.store.is_shared() {
+                if let Some(items) = tools.as_array_mut() {
+                    items.retain(|tool| tool["name"].as_str().is_some_and(shared_tool));
+                }
+            }
+            Ok(json!({ "tools": tools }))
+        }
         "tools/call" => call_tool(session, params),
         "resources/list" => Ok(resource_list(&session.store)),
         "resources/templates/list" => Ok(json!({
@@ -1302,6 +1360,7 @@ fn main() {
     let mut session = Session {
         store: Store {
             dir: options.data_dir,
+            require_shared: options.shared_notes,
         },
         client: None,
     };
@@ -1428,6 +1487,7 @@ mod tests {
         fs::write(dir.join("tags.json"), "[]").expect("写入 tags.json");
         Store {
             dir: dir.to_path_buf(),
+            require_shared: false,
         }
     }
 
@@ -1727,6 +1787,7 @@ mod tests {
         let request_id = "req-test-applied-0001".to_string();
         let worker_store = Store {
             dir: store.dir.clone(),
+            require_shared: false,
         };
         let worker_id = request_id.clone();
         let handle = std::thread::spawn(move || {
@@ -1768,6 +1829,7 @@ mod tests {
         let request_id = "req-test-rejected-001".to_string();
         let worker_store = Store {
             dir: store.dir.clone(),
+            require_shared: false,
         };
         let worker_id = request_id.clone();
         let handle = std::thread::spawn(move || {
@@ -1971,6 +2033,30 @@ mod tests {
         .expect_err("应返回错误");
         assert!(error.contains("标题不能为空"), "错误文案：{error}");
         assert!(!writer.inbox.join(format!("{request_id}.json")).exists());
+    }
+
+    #[test]
+    fn explicit_shared_entry_rejects_full_snapshot_and_never_offers_write_tools() {
+        let temp = TempDir::new();
+        write_manifest(temp.path(), true, DEFAULT_MAX_PENDING);
+        let mut session = Session {
+            store: Store {
+                dir: temp.path().to_path_buf(),
+                require_shared: true,
+            },
+            client: None,
+        };
+        assert!(session.store.read("manifest.json").is_none());
+        assert!(Writer::load(&session.store).is_none());
+        let tools = handle_request(&mut session, "tools/list", &json!({})).unwrap();
+        assert_eq!(tools["tools"].as_array().unwrap().len(), 3);
+        fs::write(
+            temp.path().join("manifest.json"),
+            r#"{"scope":"shared-notes","writer":{"enabled":true}}"#,
+        )
+        .unwrap();
+        assert!(Writer::load(&session.store).is_none());
+        assert!(read_resource(&session.store, &json!({"uri":"lafei://tasks"})).is_err());
     }
 
     #[test]

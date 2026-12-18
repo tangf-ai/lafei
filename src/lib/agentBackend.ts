@@ -45,6 +45,12 @@ async function invoke<T>(command: string, args?: Record<string, unknown>): Promi
 export const agentBackend = {
   status: () => invoke<AgentSnapshotStatus>("agent_snapshot_status"),
   write: (files: AgentFile[]) => invoke<AgentSnapshotStatus>("write_agent_snapshot", { files }),
+  sharedLegacy: (checkLegacy: boolean) => invoke<{
+    appVersion: string; accessControlsEnabled: boolean; notes: Array<{ id: string; markdown: string }>;
+  }>(
+    "shared_agent_legacy", { checkLegacy },
+  ),
+  writeShared: (files: AgentFile[]) => invoke<void>("write_shared_agent_snapshot", { files }),
   clear: () => invoke<void>("clear_agent_snapshot"),
   /** 读取当前待处理队列（不递归，最多 100 条，按 createdAt 升序） */
   inboxList: () => invoke<AgentInboxEntry[]>("agent_inbox_list"),

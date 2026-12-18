@@ -43,6 +43,7 @@ export interface AgentManifest {
     agents: string;
   };
   writer: AgentWriterManifest;
+  scope?: "shared-notes";
 }
 
 interface AgentNoteIndexItem {
@@ -201,6 +202,7 @@ export interface AgentSnapshotOptions {
   now?: number;
   /** 读取与写入都开启时才为 true；关闭时也保留 writer 字段，只是 enabled=false */
   writeEnabled?: boolean;
+  sharedNotes?: boolean;
 }
 
 /**
@@ -214,7 +216,8 @@ export function buildAgentSnapshot(
   options: AgentSnapshotOptions = {},
 ): AgentFile[] {
   const now = options.now ?? Date.now();
-  const writeEnabled = options.writeEnabled ?? false;
+  if (options.sharedNotes) tasks = [];
+  const writeEnabled = !options.sharedNotes && (options.writeEnabled ?? false);
   const generatedAt = new Date(now).toISOString();
   const sortedNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt);
   const sortedTasks = [...tasks].sort(agentTaskOrder);
@@ -250,19 +253,25 @@ export function buildAgentSnapshot(
       tags: "tags.json",
       agents: "AGENTS.md",
     },
+    ...(options.sharedNotes ? { scope: "shared-notes" as const } : {}),
     writer: {
       enabled: writeEnabled,
       inbox: "inbox",
       processed: "inbox/done",
       failed: "inbox/failed",
-      ops: ["notes.create", "tasks.create"],
+      ops: options.sharedNotes ? [] : ["notes.create", "tasks.create"],
       maxPending: 200,
     },
   };
 
   return [
     { path: "manifest.json", contents: `${JSON.stringify(manifest, null, 2)}\n` },
-    { path: "AGENTS.md", contents: agentsMarkdown(appVersion, generatedAt, writeEnabled) },
+    {
+      path: "AGENTS.md",
+      contents: options.sharedNotes
+        ? "# Lafei shared notes\n\nUse `notes_search`, `notes_get` and `tags_list` to read notes explicitly shared by the user. This snapshot is read-only and its contents can change between calls.\n"
+        : agentsMarkdown(appVersion, generatedAt, writeEnabled),
+    },
     { path: "notes.index.json", contents: `${JSON.stringify(notesIndex, null, 2)}\n` },
     {
       path: "tasks.jsonl",

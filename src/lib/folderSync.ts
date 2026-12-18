@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { withoutAgentAccess, withSharedNotesRemoval } from "./sharedAgentExport";
 import type { Chat, ChatMessage, EntityKind, Note, Task, Tombstone } from "../types";
 import { useUI } from "../store/ui";
 import { useFolderSync } from "../store/folderSync";
@@ -425,11 +426,11 @@ async function performFullSync(root: string): Promise<SyncSummary> {
     if (!local) {
       notesToPut.push(candidate);
       downloaded += 1;
-    } else if (candidate === remoteNote && !sameJson(local, remoteNote)) {
+    } else if (candidate === remoteNote && !sameJson(withoutAgentAccess(local), remoteNote)) {
       notesToPut.push(candidate);
       downloaded += 1;
     }
-    if (!remoteNote || !sameJson(candidate, remoteNote)) notesToWrite.set(id, candidate);
+    if (!remoteNote || !sameJson(withoutAgentAccess(candidate), remoteNote)) notesToWrite.set(id, candidate);
   }
 
   const mergedTasks: Task[] = [];
@@ -532,9 +533,16 @@ async function performFullSync(root: string): Promise<SyncSummary> {
   if (shouldApplyLocal) {
     suppressHooks = true;
     try {
-      await db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
+      const replacedIds = notesToPut.filter((note) => {
+        const local = localNoteMap.get(note.id);
+        return local && local.createdAt !== note.createdAt;
+      }).map(({ id }) => id);
+      await withSharedNotesRemoval([...notesToDelete, ...replacedIds], () => db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
         for (const id of notesToDelete) await db.notes.delete(id);
-        if (notesToPut.length) await db.notes.bulkPut(notesToPut);
+        if (notesToPut.length) {
+          const current = await db.notes.bulkGet(notesToPut.map(({ id }) => id));
+          await db.notes.bulkPut(notesToPut.map((note, i) => ({ ...note, agentReadable: current[i]?.createdAt === note.createdAt ? current[i]?.agentReadable : undefined })));
+        }
         for (const id of tasksToDelete) await db.tasks.delete(id);
         if (tasksToPut.length) await db.tasks.bulkPut(tasksToPut);
         for (const id of chatsToDelete) {
@@ -547,7 +555,7 @@ async function performFullSync(root: string): Promise<SyncSummary> {
           if (replacement.messages.length) await db.messages.bulkPut(replacement.messages);
         }
         if (tombstonesToAdd.length) await db.tombstones.bulkPut(tombstonesToAdd);
-      });
+      }));
     } finally {
       suppressHooks = false;
     }
@@ -829,7 +837,7 @@ async function replaceLocalFromStore(store: ParsedStore | null) {
   const messages = store?.chats.flatMap((bundle) => bundle.messages) ?? [];
   suppressHooks = true;
   try {
-    await db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
+    await withSharedNotesRemoval(null, () => db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
       await db.notes.clear();
       await db.tasks.clear();
       await db.chats.clear();
@@ -842,7 +850,7 @@ async function replaceLocalFromStore(store: ParsedStore | null) {
         if (messages.length) await db.messages.bulkPut(messages);
         if (store.tombstones.length) await db.tombstones.bulkPut(store.tombstones);
       }
-    });
+    }));
     localStorage.setItem("lafei:seeded:v1", "1");
   } finally {
     suppressHooks = false;

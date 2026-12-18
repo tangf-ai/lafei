@@ -12,6 +12,7 @@ use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 mod logseq;
+mod shared_agent;
 
 const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_WRITE_BYTES: usize = 32 * 1024 * 1024;
@@ -1837,6 +1838,8 @@ pub fn run() {
             remove_store_file,
             clear_store_data,
             agent_snapshot_status,
+            shared_agent::shared_agent_legacy,
+            shared_agent::write_shared_agent_snapshot,
             write_agent_snapshot,
             clear_agent_snapshot,
             agent_inbox_list,

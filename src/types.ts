@@ -16,6 +16,8 @@ export interface Note {
   content: string;
   tags: string[];
   pinned: boolean;
+  /** 仅在本机生效，按笔记 ID 保存，不随文件夹或备份传递。 */
+  agentReadable?: true;
   createdAt: number;
   updatedAt: number;
 }

@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { Chat, ChatMessage, Note, Task, Tombstone, WallpaperAsset } from "./types";
 import { seedData } from "./lib/seed";
+import { withSharedNotesRemoval } from "./lib/sharedAgentExport";
 import { newId } from "./lib/util";
 
 class LafeiDatabase extends Dexie {
@@ -96,7 +97,7 @@ export function bootstrapDatabase() {
   return bootstrapping;
 }
 
-export async function createNote(partial: Partial<Note> = {}): Promise<Note> {
+export async function createNote(partial: Partial<Omit<Note, "agentReadable">> = {}): Promise<Note> {
   const now = Date.now();
   const note: Note = {
     id: newId(),
@@ -149,13 +150,13 @@ export async function toggleTask(task: Task) {
 }
 
 export async function deleteNoteCascade(noteId: string) {
-  await db.transaction("rw", db.notes, db.tasks, db.tombstones, async () => {
+  await withSharedNotesRemoval([noteId], () => db.transaction("rw", db.notes, db.tasks, db.tombstones, async () => {
     const deletedAt = Date.now();
     await db.notes.delete(noteId);
     await db.tombstones.put({ key: `note:${noteId}`, kind: "note", id: noteId, deletedAt });
     const linked = await db.tasks.where("noteId").equals(noteId).toArray();
     await Promise.all(linked.map((task) => db.tasks.update(task.id, { noteId: null, updatedAt: Date.now() })));
-  });
+  }));
 }
 
 export async function deleteTask(id: string) {

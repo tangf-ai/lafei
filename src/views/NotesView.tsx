@@ -8,11 +8,16 @@ import { searchNotes } from "../lib/search";
 import { hasTag, sameTag, tagsOf } from "../lib/tags";
 import { cn, noteTitle, updatedLabel } from "../lib/util";
 import { newNote } from "../lib/actions";
+import type { Note } from "../types";
 import { NoteEditor } from "./NoteEditor";
 import { EmptyState } from "../components/EmptyState";
 
+const NO_NOTES: Note[] = [];
+
 export function NotesView() {
-  const notes = useLiveQuery(() => db.notes.toArray(), [], []);
+  // 不传默认值：查询完成前是 undefined，避免把「还没读到」误当成「笔记被删光了」
+  const liveNotes = useLiveQuery(() => db.notes.toArray());
+  const notes = liveNotes ?? NO_NOTES;
   const activeNoteId = useUI((state) => state.activeNoteId);
   const openNote = useUI((state) => state.openNote);
   const closeNote = useUI((state) => state.closeNote);
@@ -58,7 +63,7 @@ export function NotesView() {
   }, [tagFilter]);
 
   useEffect(() => {
-    if (isMobile || !tagFilter || !activeNoteId) return;
+    if (isMobile || !tagFilter || !activeNoteId || !liveNotes) return;
     const current = notes.find((note) => note.id === activeNoteId);
     if (!current || hasTag(current, tagFilter)) return;
     const first = notes
@@ -66,13 +71,17 @@ export function NotesView() {
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)[0];
     if (first) openNote(first.id, { keepTagFilter: true });
     else closeNote();
-  }, [activeNoteId, closeNote, isMobile, notes, openNote, tagFilter]);
+  }, [activeNoteId, closeNote, isMobile, liveNotes, notes, openNote, tagFilter]);
 
   useEffect(() => {
-    if (activeNoteId && notes.length > 0 && !notes.some((note) => note.id === activeNoteId)) {
+    // 正在查看的笔记已不存在（例如刚删掉最后一篇，或同步从文件夹删掉了它）时收起编辑器。
+    // 注意笔记列表清空后也要收起，否则 activeNoteId 会一直指向已删除的笔记，
+    // 编辑器停在「正在打开笔记…」。
+    if (!liveNotes || !activeNoteId) return;
+    if (!liveNotes.some((note) => note.id === activeNoteId)) {
       closeNote();
     }
-  }, [activeNoteId, closeNote, notes]);
+  }, [activeNoteId, closeNote, liveNotes]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

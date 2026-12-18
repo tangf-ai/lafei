@@ -8,6 +8,7 @@ import { bootstrapDatabase } from "./db";
 import { isTauri } from "./lib/util";
 import { initializeFolderSync } from "./lib/folderSync";
 import { initializeAgentExport } from "./lib/agentExport";
+import { initializeSharedAgentExport } from "./lib/sharedAgentExport";
 import { initializeAgentWriteQueue } from "./lib/agentWrite";
 
 document.documentElement.dataset.shell = isTauri ? "tauri" : "web";
@@ -19,6 +20,8 @@ async function start() {
   } catch (error) {
     console.error("Failed to bootstrap database", error);
   }
+
+  initializeSharedAgentExport();
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

@@ -78,3 +78,21 @@
     display: none;
   }
 }
+
+.editor-agent-access {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.editor-agent-access input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.editor-agent-access-state {
+  opacity: 0.72;
+}

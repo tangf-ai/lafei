@@ -45,6 +45,7 @@ import {
 import { useIsMobile } from "../lib/hooks";
 import {
   charCount,
+  isTauri,
   cn,
   noteBacklinks,
   noteTitle,
@@ -58,6 +59,7 @@ import { MarkdownReader } from "../features/MarkdownReader";
 import { NoteOutline } from "../features/NoteOutline";
 import { NoteMindMap } from "../features/NoteMindMap";
 import { extractOutline, type OutlineItem } from "../lib/outline";
+import { setNoteAgentAccess, useSharedAccessEnabled } from "../lib/sharedAgentExport";
 import { openWikiLink } from "../lib/wikiLink";
 import "./noteEditor.css";
 import { ContentWidthHandle, SplitDivider } from "../features/EditorResize";
@@ -121,6 +123,8 @@ export function NoteEditor({ noteId }: { noteId: string }) {
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved");
+  const sharedAccessEnabled = useSharedAccessEnabled();
+  const [sharingBusy, setSharingBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addingTag, setAddingTag] = useState(false);
   const [tagInput, setTagInput] = useState("");
@@ -314,11 +318,31 @@ export function NoteEditor({ noteId }: { noteId: string }) {
     toast(next ? "已置顶" : "已取消置顶");
   };
 
+  const toggleAgentAccess = async () => {
+    const allow = note.agentReadable !== true;
+    setSharingBusy(true);
+    try {
+      if (allow && dirtyRef.current) await saveNow();
+      const synced = await setNoteAgentAccess(noteId, allow);
+      toast(synced ? (allow ? "智能体可读取此笔记" : "已停止共享此笔记") : "授权已保存，共享同步正在重试", synced ? "success" : "error");
+    } catch {
+      toast("共享权限更新失败，请稍后重试", "error");
+    } finally {
+      setSharingBusy(false);
+    }
+  };
+
   const deleteNote = async () => {
     deletedRef.current = true;
-    await deleteNoteCascade(noteId);
-    closeNote();
-    toast("笔记已删除");
+    try {
+      await deleteNoteCascade(noteId);
+      closeNote();
+      toast("笔记已删除");
+    } catch (error) {
+      deletedRef.current = false;
+      console.error("Failed to delete note", error);
+      toast("笔记删除失败，请稍后重试", "error");
+    }
   };
 
   const addTag = () => {
@@ -620,6 +644,21 @@ export function NoteEditor({ noteId }: { noteId: string }) {
                 </details>
               )}
             </div>
+            {isTauri && (
+              <label className="editor-agent-access" title="此开关控制本机的只读笔记共享入口。设置中的完整智能体访问有独立权限。">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={note.agentReadable === true}
+                  disabled={!sharedAccessEnabled || sharingBusy}
+                  onChange={() => void toggleAgentAccess()}
+                />
+                <span>允许智能体读取</span>
+                <span className="editor-agent-access-state" aria-hidden="true">
+                  {!sharedAccessEnabled ? "等待只读入口接入" : sharingBusy ? "同步中…" : note.agentReadable ? "已开启" : "已关闭"}
+                </span>
+              </label>
+            )}
           </div>
 
           {noteMode !== "read" && noteMode !== "map" && (

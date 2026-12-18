@@ -224,7 +224,7 @@ export function AgentAccessSettings() {
       <div className="settings-block agent-access-block">
         <div className="settings-block-head">
           <div>
-            <h3>智能体访问（MCP）</h3>
+            <h3>完整智能体访问（MCP）</h3>
             <p>让 Codex、Pi 等智能体读取笔记和任务，开启写入后还可以新建。这个功能只在桌面版可用。</p>
           </div>
           <span className="status-badge">桌面版</span>
@@ -238,10 +238,10 @@ export function AgentAccessSettings() {
       <div className="settings-block agent-access-block">
         <div className="settings-block-head">
           <div>
-            <h3>智能体访问（MCP）</h3>
+            <h3>完整智能体访问（MCP）</h3>
             <p>
               把笔记和任务导出为智能体快照，供 Codex、Pi 等通过 MCP 读取；开启写入后还能新建笔记和任务。
-              不会导出 AI 对话、API Key 或删除记录。
+              笔记编辑器中的「允许智能体读取」为独立的只读共享入口。
             </p>
           </div>
           <span className={enabled ? "status-badge is-ok" : "status-badge"}>

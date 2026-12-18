@@ -1,3 +1,4 @@
+import { withoutAgentAccess, withSharedNotesRemoval } from "../lib/sharedAgentExport";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -167,7 +168,7 @@ export function SettingsView() {
       app: "lafei",
       version: 1,
       exportedAt: new Date().toISOString(),
-      notes: await db.notes.toArray(),
+      notes: (await db.notes.toArray()).map(withoutAgentAccess),
       tasks: await db.tasks.toArray(),
       chats: await db.chats.toArray(),
       messages: await db.messages.toArray(),
@@ -239,7 +240,7 @@ export function SettingsView() {
         }));
       const data: BackupData = {
         ...parsed,
-        notes: normalizeTags(parsed.notes),
+        notes: normalizeTags(parsed.notes).map(withoutAgentAccess),
         tasks: normalizeTags(parsed.tasks),
         chats: Array.isArray(parsed.chats) ? parsed.chats : [],
         messages: Array.isArray(parsed.messages) ? parsed.messages : [],
@@ -260,7 +261,7 @@ export function SettingsView() {
     // 先停掉定时同步与在途同步，避免清空本机后又被文件夹里的旧内容补回来
     await suspendAutoSync();
     try {
-      await db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
+      await withSharedNotesRemoval(null, () => db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
         await db.notes.clear();
         await db.tasks.clear();
         await db.chats.clear();
@@ -271,7 +272,7 @@ export function SettingsView() {
         await db.chats.bulkAdd(pendingImport.chats);
         await db.messages.bulkAdd(pendingImport.messages);
         if (pendingImport.tombstones?.length) await db.tombstones.bulkAdd(pendingImport.tombstones);
-      });
+      }));
       localStorage.setItem("lafei:seeded:v1", "1");
       if (activeFolderRoot) {
         try {
@@ -295,13 +296,13 @@ export function SettingsView() {
     // 清空期间暂停自动同步，否则定时同步 / manifest 检查会把旧内容从文件夹拉回本机
     await suspendAutoSync();
     try {
-      await db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
+      await withSharedNotesRemoval(null, () => db.transaction("rw", db.notes, db.tasks, db.chats, db.messages, db.tombstones, async () => {
         await db.notes.clear();
         await db.tasks.clear();
         await db.chats.clear();
         await db.messages.clear();
         await db.tombstones.clear();
-      });
+      }));
       localStorage.setItem("lafei:seeded:v1", "1");
       if (activeFolderRoot) {
         try {
@@ -314,6 +315,8 @@ export function SettingsView() {
       setView("today");
       setOpen(false);
       toast("所有数据已清空");
+    } catch {
+      toast("数据清空失败，请稍后重试", "error");
     } finally {
       resumeAutoSync();
     }
