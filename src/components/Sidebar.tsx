@@ -6,6 +6,7 @@ import type {
 import {
   CheckSquare,
   Moon,
+  Network,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -38,6 +39,7 @@ const NAV = [
   { id: "tasks", label: "任务", icon: CheckSquare },
   { id: "today", label: "洞察", icon: Sunrise },
   { id: "notes", label: "笔记", icon: NotebookPen },
+  { id: "graph", label: "图谱", icon: Network },
   { id: "tags", label: "标签", icon: Tag },
   { id: "assistant", label: "AI 助手", icon: Sparkles },
 ] as const;

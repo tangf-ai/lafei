@@ -61,7 +61,7 @@ export interface ChatMessage {
   createdAt: number;
 }
 
-export type AppView = "today" | "notes" | "tasks" | "tags" | "assistant";
+export type AppView = "today" | "notes" | "tasks" | "tags" | "graph" | "assistant";
 export type TaskFilter = "all" | "today" | "upcoming" | "done";
 /** 任务页主区的呈现方式 */
 export type TaskViewMode = "list" | "matrix" | "calendar";

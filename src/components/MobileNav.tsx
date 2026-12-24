@@ -1,10 +1,11 @@
-import { CheckSquare, NotebookPen, Sparkles, Sunrise, Tag } from "lucide-react";
+import { CheckSquare, Network, NotebookPen, Sparkles, Sunrise, Tag } from "lucide-react";
 import { useUI } from "../store/ui";
 import type { AppView } from "../types";
 
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sunrise }> = [
   { id: "today", label: "洞察", icon: Sunrise },
   { id: "notes", label: "笔记", icon: NotebookPen },
+  { id: "graph", label: "图谱", icon: Network },
   { id: "tasks", label: "任务", icon: CheckSquare },
   { id: "tags", label: "标签", icon: Tag },
   { id: "assistant", label: "AI", icon: Sparkles },

@@ -12,6 +12,7 @@ import { InsightsView } from "./views/InsightsView";
 import { NotesView } from "./views/NotesView";
 import { TasksView } from "./views/TasksView";
 import { TagView } from "./views/TagView";
+import { GlobalGraphView } from "./views/GlobalGraphView";
 import { AssistantView } from "./views/AssistantView";
 import { SettingsView } from "./views/SettingsView";
 import { useUI } from "./store/ui";
@@ -108,6 +109,7 @@ export default function App() {
           {view === "notes" && <NotesView />}
           {view === "tasks" && <TasksView />}
           {view === "tags" && <TagView />}
+          {view === "graph" && <GlobalGraphView />}
           {view === "assistant" && <AssistantView />}
           {!editorOpen && <MobileNav />}
         </div>
