@@ -3,7 +3,7 @@ import { useUI } from "../store/ui";
 import type { AppView } from "../types";
 
 const ITEMS: Array<{ id: AppView; label: string; icon: typeof Sunrise }> = [
-  { id: "today", label: "今日", icon: Sunrise },
+  { id: "today", label: "洞察", icon: Sunrise },
   { id: "notes", label: "笔记", icon: NotebookPen },
   { id: "tasks", label: "任务", icon: CheckSquare },
   { id: "tags", label: "标签", icon: Tag },

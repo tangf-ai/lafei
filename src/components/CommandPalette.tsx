@@ -94,8 +94,8 @@ export function CommandPalette() {
         },
       },
       {
-        label: "打开今日",
-        hint: "总览",
+        label: "打开洞察",
+        hint: "知识与行动总览",
         icon: Sunrise,
         run: () => {
           setView("today");

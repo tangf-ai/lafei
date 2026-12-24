@@ -8,7 +8,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { TaskDetailModal } from "./components/TaskDetail";
 import { Toasts } from "./components/Toasts";
 import { QuickAssistant } from "./components/QuickAssistant";
-import { TodayView } from "./views/TodayView";
+import { InsightsView } from "./views/InsightsView";
 import { NotesView } from "./views/NotesView";
 import { TasksView } from "./views/TasksView";
 import { TagView } from "./views/TagView";
@@ -104,7 +104,7 @@ export default function App() {
         <Sidebar />
         <div className="app-main">
           {!editorOpen && <MobileTopbar />}
-          {view === "today" && <TodayView />}
+          {view === "today" && <InsightsView />}
           {view === "notes" && <NotesView />}
           {view === "tasks" && <TasksView />}
           {view === "tags" && <TagView />}
