@@ -24,7 +24,8 @@ function serialize<T>(task: () => Promise<T>) {
 }
 
 async function sharedNotes() {
-  return db.notes.filter((note) => note.agentReadable === true).toArray();
+  // 默认允许读取，只有用户明确关闭时才从共享快照移除。
+  return db.notes.filter((note) => note.agentReadable !== false).toArray();
 }
 
 export function withoutAgentAccess({ agentReadable: _local, ...note }: Note): Note {
@@ -112,7 +113,7 @@ export function withSharedNotesRemoval<T>(ids: string[] | null, change: () => Pr
 
 export function setNoteAgentAccess(id: string, allowed: boolean): Promise<boolean> {
   const change = async () => {
-    const updated = await db.notes.update(id, { agentReadable: allowed ? true : undefined });
+    const updated = await db.notes.update(id, { agentReadable: allowed });
     if (!updated) throw new Error("笔记不存在");
   };
   if (!useSharedAccessEnabled.getState()) return Promise.reject(new Error("只读入口尚未接入"));

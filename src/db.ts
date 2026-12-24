@@ -105,6 +105,7 @@ export async function createNote(partial: Partial<Omit<Note, "agentReadable">> =
     content: "",
     tags: [],
     pinned: false,
+    agentReadable: true,
     createdAt: now,
     updatedAt: now,
     ...partial,

@@ -319,7 +319,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
   };
 
   const toggleAgentAccess = async () => {
-    const allow = note.agentReadable !== true;
+    const allow = note.agentReadable === false;
     setSharingBusy(true);
     try {
       if (allow && dirtyRef.current) await saveNow();
@@ -649,13 +649,13 @@ export function NoteEditor({ noteId }: { noteId: string }) {
                 <input
                   type="checkbox"
                   role="switch"
-                  checked={note.agentReadable === true}
+                  checked={note.agentReadable !== false}
                   disabled={!sharedAccessEnabled || sharingBusy}
                   onChange={() => void toggleAgentAccess()}
                 />
                 <span>允许智能体读取</span>
                 <span className="editor-agent-access-state" aria-hidden="true">
-                  {!sharedAccessEnabled ? "等待只读入口接入" : sharingBusy ? "同步中…" : note.agentReadable ? "已开启" : "已关闭"}
+                  {!sharedAccessEnabled ? "等待只读入口接入" : sharingBusy ? "同步中…" : note.agentReadable !== false ? "已开启" : "已关闭"}
                 </span>
               </label>
             )}
