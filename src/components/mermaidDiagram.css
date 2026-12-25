@@ -1,0 +1,116 @@
+.mermaid-diagram {
+  margin: 1.5em 0;
+  border: 1px solid var(--wb-line-soft, #e4e9e2);
+  border-radius: 12px;
+  background: var(--wb-card, #fff);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(20, 30, 20, .03);
+}
+
+.mermaid-diagram-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px 6px 12px;
+  border-bottom: 1px solid var(--wb-line-soft, #e4e9e2);
+  background: color-mix(in srgb, var(--wb-chip, #f0f2eb) 55%, transparent);
+}
+
+.mermaid-diagram-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--wb-muted, #708078);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .06em;
+}
+
+.mermaid-diagram-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mermaid-diagram-actions button {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 5px;
+  color: var(--wb-muted, #708078);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  transition: background .15s ease, color .15s ease;
+}
+
+.mermaid-diagram-actions button:hover {
+  background: var(--wb-hover, #f6f8f4);
+  color: var(--wb-green, #316d50);
+}
+
+.mermaid-diagram-body {
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  padding: 16px 14px;
+  overflow-x: auto;
+  background: var(--wb-card, #fff);
+}
+
+.mermaid-diagram-body svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-diagram-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 96px;
+  padding: 16px;
+  color: var(--wb-faint, #97a39a);
+  font-family: var(--font-ui);
+  font-size: 11px;
+}
+
+.mermaid-diagram-source {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--wb-field, #f2f4ed);
+  color: var(--wb-ink-2, #46504b);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.prose .mermaid-diagram-source code,
+.md-reader .prose .mermaid-diagram-source code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.prose .mermaid-diagram-error > p {
+  margin: 0;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--wb-red-bg, #fae9e5) 55%, transparent);
+  color: var(--wb-red, #b8483b);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.prose .mermaid-diagram-error .mermaid-diagram-source {
+  border-top: 1px solid var(--wb-line-soft, #e4e9e2);
+}

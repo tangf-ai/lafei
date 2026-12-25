@@ -12,6 +12,7 @@ import { openExternal, toExternalUrl } from "./external";
 import { useUI, toast } from "../store/ui";
 import { createNote, db } from "../db";
 import { noteTitle } from "./util";
+import { MermaidDiagram } from "../components/MermaidDiagram";
 
 type MarkdownNode = {
   type?: string;
@@ -19,6 +20,31 @@ type MarkdownNode = {
   url?: string;
   children?: MarkdownNode[];
 };
+
+type HastNode = {
+  type?: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+};
+
+function hastText(node: HastNode | undefined): string {
+  if (!node) return "";
+  if (node.type === "text") return node.value ?? "";
+  return (node.children ?? []).map(hastText).join("");
+}
+
+function fenceInfo(node: ExtraProps["node"]) {
+  const root = node as unknown as HastNode | undefined;
+  const codeNode = root?.children?.find((child) => child.type === "element" && child.tagName === "code");
+  if (!codeNode) return null;
+  const classes = codeNode.properties?.className;
+  const raw = Array.isArray(classes) ? classes.join(" ") : typeof classes === "string" ? classes : "";
+  const match = raw.match(/(?:^|\s)language-([^\s]+)/);
+  if (!match) return null;
+  return { language: match[1].toLowerCase(), code: hastText(codeNode).replace(/\n$/, "") };
+}
 
 function splitTextNode(node: MarkdownNode, nodes: MarkdownNode[]) {
   if (node.type !== "text" || !node.value || !node.value.includes("[[")) {
@@ -201,6 +227,20 @@ function ReadingCodeBlock({ node, children, ...rest }: ComponentPropsWithoutRef<
   );
 }
 
+type PreProps = ComponentPropsWithoutRef<"pre"> & ExtraProps;
+
+function MarkdownPre({ node, children, ...rest }: PreProps) {
+  const fence = fenceInfo(node);
+  if (fence?.language === "mermaid") return <MermaidDiagram code={fence.code} live />;
+  return <pre {...rest}>{children}</pre>;
+}
+
+function ReadingPre({ node, children, ...rest }: PreProps) {
+  const fence = fenceInfo(node);
+  if (fence?.language === "mermaid") return <MermaidDiagram code={fence.code} />;
+  return <ReadingCodeBlock node={node} {...rest}>{children}</ReadingCodeBlock>;
+}
+
 const readingComponents: Pick<Components, "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "pre"> = {
   h1: ReadingH1,
   h2: ReadingH2,
@@ -208,7 +248,7 @@ const readingComponents: Pick<Components, "h1" | "h2" | "h3" | "h4" | "h5" | "h6
   h4: ReadingH4,
   h5: ReadingH5,
   h6: ReadingH6,
-  pre: ReadingCodeBlock,
+  pre: ReadingPre,
 };
 
 export function Markdown({
@@ -274,6 +314,7 @@ export function Markdown({
     img({ src, alt }) {
       return <img src={src} alt={alt ?? ""} loading="lazy" />;
     },
+    pre: MarkdownPre,
     ...(reading ? readingComponents : {}),
   };
 
